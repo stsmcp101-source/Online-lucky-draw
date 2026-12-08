@@ -221,6 +221,7 @@ function fillSettings() {
   $('#set-title').value = state.title;
   $('#set-capacity').value = state.capacity;
   $('#set-consolation').value = state.consolation;
+  $('#set-countdown').value = state.countdown;
   $('#prize-rows').replaceChildren(...state.prizes.map(prizeRow));
   summarize();
 }
@@ -246,6 +247,7 @@ $('#panel-settings').addEventListener('submit', async (event) => {
     capacity: Number($('#set-capacity').value),
     prizes: readPrizes(),
     consolation: $('#set-consolation').value,
+    countdown: Number($('#set-countdown').value),
   };
   try {
     dirty = false;
@@ -283,7 +285,7 @@ $('#btn-reveal').addEventListener('click', async () => {
   const total = state.prizes.reduce((sum, p) => sum + p.qty, 0);
   const ok = await ask(
     'เปิดฉลากเลยไหม?',
-    `มีคนรับตั๋ว ${state.count} คน รางวัล ${total} ชิ้น เปิดแล้วปิดรับคนเพิ่ม และย้อนกลับไม่ได้`,
+    `มีคนรับตั๋ว ${state.count} คน รางวัล ${total} ชิ้น นับถอยหลัง ${state.countdown} วินาที เปิดแล้วปิดรับคนเพิ่ม และย้อนกลับไม่ได้`,
     'เปิดเลย',
   );
   if (ok) await command('/reveal');

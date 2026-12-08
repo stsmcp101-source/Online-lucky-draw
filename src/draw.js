@@ -1,6 +1,6 @@
 // กติกาจับฉลากทั้งหมด เป็นฟังก์ชันล้วน ไม่ผูกกับ Cloudflare
 
-export const COUNTDOWN_MS = 4000;
+const DEFAULT_COUNTDOWN = 5; // วินาที
 export const ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 // ชื่อ, จำนวนชิ้น, เป็นรางวัลใหญ่หรือไม่ (รวม 49 ชิ้น)
 const DEFAULT_PRIZES = [
@@ -79,6 +79,7 @@ export function createRoom({ code, hostKey, title, now }) {
     capacity: DEFAULT_CAPACITY,
     prizes: DEFAULT_PRIZES.map(([name, qty, grand = false]) => ({ name, qty, grand })),
     consolation: 'รางวัลปลอบใจ',
+    countdown: DEFAULT_COUNTDOWN,
     players: [],
     revealAt: null,
     nextId: 1,
@@ -147,6 +148,7 @@ export function updateConfig(room, patch, now) {
   if (patch.title !== undefined) next.title = text(patch.title, 60, 'ชื่องาน');
   if (patch.consolation !== undefined) next.consolation = text(patch.consolation, 80, 'ข้อความปลอบใจ');
   if (patch.prizes !== undefined) next.prizes = parsePrizes(patch.prizes);
+  if (patch.countdown !== undefined) next.countdown = integer(patch.countdown, 3, 60, 'เวลานับถอยหลัง');
   if (patch.capacity !== undefined) {
     next.capacity = integer(patch.capacity, 2, 500, 'จำนวนตั๋ว');
     const highest = Math.max(0, ...room.players.map((p) => p.number));
@@ -261,7 +263,7 @@ export function startReveal(room, now) {
   const prizes = assignPrizes(room);
   room.players.forEach((player, i) => { player.prize = prizes[i]; });
   remember(room);
-  room.revealAt = now + COUNTDOWN_MS;
+  room.revealAt = now + (room.countdown ?? DEFAULT_COUNTDOWN) * 1000;
 }
 
 export function newRound(room) {
@@ -294,6 +296,7 @@ export function view(room, now, { hostKey, token, deviceId } = {}) {
       role: 'host',
       prizes: room.prizes,
       consolation: room.consolation,
+      countdown: room.countdown ?? DEFAULT_COUNTDOWN,
       players: room.players.map(publicPlayer),
     };
   }

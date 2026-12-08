@@ -243,11 +243,11 @@ export function countdown(state, onOverdue) {
   let asked = 0;
   const tick = () => {
     const left = endsAt - Date.now();
-    const label = left > 3000 ? 'พร้อม!' : String(Math.max(1, Math.ceil(left / 1000)));
+    const label = String(Math.max(1, Math.ceil(left / 1000)));
     if (label !== shown) {
       shown = label;
       number.textContent = label;
-      number.className = label.length > 1 ? 'word' : '';
+      number.className = '';
       void number.offsetWidth; // เริ่มแอนิเมชันใหม่
       number.classList.add('pop');
       sound.tick();

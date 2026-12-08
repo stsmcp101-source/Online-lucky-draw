@@ -234,3 +234,31 @@ test('เครื่องเดิมเห็นตั๋วตัวเอ�
   assert.equal(view(room, NOW, { deviceId: 'อื่น' }).me, null);
   assert.equal(view(room, NOW, {}).me, null);
 });
+
+test('นับถอยหลังเริ่มต้น 5 วินาที และตั้งเองได้ 3-60', () => {
+  const room = make();
+  assert.equal(view(room, NOW, { hostKey: 'hk' }).countdown, 5);
+  add(room, 'a');
+  startReveal(room, NOW);
+  assert.equal(room.revealAt, NOW + 5000);
+
+  newRound(room);
+  updateConfig(room, { countdown: 12 }, NOW);
+  add(room, 'a');
+  startReveal(room, NOW);
+  assert.equal(room.revealAt, NOW + 12000);
+
+  newRound(room);
+  for (const bad of [2, 61, 4.5, 'x']) {
+    assert.throws(() => updateConfig(room, { countdown: bad }, NOW), status(400));
+  }
+  assert.equal(room.countdown, 12);
+});
+
+test('ห้องที่สร้างก่อนมีการตั้งเวลา ใช้ 5 วินาที', () => {
+  const room = make();
+  delete room.countdown;
+  add(room, 'a');
+  startReveal(room, NOW);
+  assert.equal(room.revealAt, NOW + 5000);
+});

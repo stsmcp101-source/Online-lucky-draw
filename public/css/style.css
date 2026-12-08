@@ -176,7 +176,6 @@ input::placeholder { color: #8d8ba0; }
   line-height: 1.1;
   text-shadow: .05em .05em 0 var(--ink);
 }
-.countdown strong.word { font-size: min(14vw, 18vh); }
 .countdown strong.pop { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
 .countdown span { font-size: 1.2rem; font-weight: 600; }
 @keyframes pop { from { transform: scale(1.7) rotate(-8deg); opacity: 0; } }
@@ -364,8 +363,8 @@ button.tix:focus-visible { outline-offset: -4px; }
 .winners li img { width: 5rem; height: 5rem; object-fit: contain; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
 
 .settings { max-width: 52rem; display: grid; gap: 1.1rem; }
-.field-row { display: grid; gap: 1rem; grid-template-columns: 1fr; }
-@media (min-width: 600px) { .field-row { grid-template-columns: 2fr 1fr; } }
+.field-row { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 600px) { .field-row { grid-template-columns: 2fr 1fr 1fr; } }
 .prize-rows { display: grid; gap: .6rem; }
 .prize-row { display: grid; grid-template-columns: auto 1fr 5.5rem auto auto; gap: .6rem; align-items: center; }
 .picture-wrap { position: relative; }
