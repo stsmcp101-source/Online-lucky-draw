@@ -1,0 +1,441 @@
+/* ธีม: สลากงานวัด — กระดาษ หมึกพิมพ์สามสี ตั๋วฉีกตามรอยปรุ */
+
+:root {
+  --paper: #ecdfbf;
+  --sheet: #fbf4e0;
+  --ink: #1c2252;
+  --ink-soft: #545a82;
+  --red: #cf3a24;
+  --gold: #eda812;
+  --green: #1f6b4c;
+  --display: 'Chonburi', 'Noto Serif Thai', serif;
+  --body: 'IBM Plex Sans Thai Looped', 'Leelawadee UI', sans-serif;
+  --shadow: 5px 5px 0 var(--ink);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .08 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--grain), var(--paper);
+  overflow-x: hidden;
+}
+
+/* ธงราวงานวัด */
+.bunting {
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30'%3E%3Cpath d='M0 3h160' stroke='%231c2252' stroke-width='2'/%3E%3Cpath d='M4 3h32L20 28z' fill='%23cf3a24'/%3E%3Cpath d='M44 3h32L60 28z' fill='%23eda812'/%3E%3Cpath d='M84 3h32l-16 25z' fill='%231f6b4c'/%3E%3Cpath d='M124 3h32l-16 25z' fill='%231c2252'/%3E%3C/svg%3E") repeat-x top left;
+}
+
+h1, h2, h3, .display { font-family: var(--display); font-weight: 400; line-height: 1.25; }
+p { text-wrap: pretty; }
+.muted { color: var(--ink-soft); font-size: .9rem; }
+
+/* ---------- ปุ่มและช่องกรอก ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  font: 600 1rem/1.2 var(--body);
+  color: var(--ink);
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: .65em 1.1em;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-red { background: var(--red); color: #fff8e8; }
+.btn-gold { background: var(--gold); }
+.btn-small { font-size: .85rem; padding: .4em .75em; box-shadow: 2px 2px 0 var(--ink); }
+.btn-block { width: 100%; }
+.btn-draw {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 3vw, 2.3rem);
+  padding: .5em 1.3em;
+  box-shadow: var(--shadow);
+}
+.linkish {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
+input[type='text'], input[type='number'] {
+  width: 100%;
+  font: 500 1.05rem var(--body);
+  color: var(--ink);
+  background: #fffdf5;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: .6em .75em;
+}
+input::placeholder { color: #8d8ba0; }
+
+/* ---------- แผ่นกระดาษ / ตรายาง / รอยปรุ ---------- */
+.sheet {
+  background: var(--grain), var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.perf {
+  height: 0;
+  border-top: 4px dotted var(--ink);
+  opacity: .55;
+}
+
+.stamp {
+  display: inline-block;
+  font-family: var(--display);
+  color: var(--red);
+  border: 4px double currentColor;
+  border-radius: 10px;
+  padding: .15em .7em;
+  transform: rotate(-7deg);
+  mix-blend-mode: multiply;
+  white-space: nowrap;
+}
+.stamp-green { color: var(--green); }
+
+.error-text { color: var(--red); font-weight: 600; min-height: 1.5em; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translate(-50%, 150%);
+  background: var(--ink);
+  color: var(--sheet);
+  padding: .6rem 1.1rem;
+  border-radius: 4px;
+  font-weight: 500;
+  max-width: calc(100vw - 2rem);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .25s, opacity .25s;
+  z-index: 60;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+.offline {
+  position: fixed;
+  top: .5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
+  background: var(--red);
+  color: #fff8e8;
+  font-weight: 600;
+  font-size: .85rem;
+  padding: .3rem .9rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* ---------- นับถอยหลัง ---------- */
+.countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: var(--grain), var(--red);
+  color: #fff8e8;
+}
+.countdown strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: min(46vw, 46vh);
+  line-height: 1.1;
+  text-shadow: .05em .05em 0 var(--ink);
+}
+.countdown strong.word { font-size: min(14vw, 18vh); }
+.countdown strong.pop { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.countdown span { font-size: 1.2rem; font-weight: 600; }
+@keyframes pop { from { transform: scale(1.7) rotate(-8deg); opacity: 0; } }
+
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 45; }
+
+dialog {
+  margin: auto;
+  width: min(26rem, calc(100vw - 2rem));
+  background: var(--grain), var(--sheet);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+}
+dialog::backdrop { background: rgb(28 34 82 / .6); }
+dialog h3 { font-size: 1.35rem; margin-bottom: .4rem; }
+dialog .row { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
+
+/* =================== หน้าแรก =================== */
+.home {
+  width: min(66rem, 100% - 2rem);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vh, 4rem) 0 3rem;
+  display: grid;
+  gap: 3rem;
+  align-items: center;
+}
+@media (min-width: 860px) { .home { grid-template-columns: 1.1fr .9fr; } }
+
+.poster h1 {
+  font-size: clamp(3.8rem, 12vw, 8rem);
+  line-height: 1.12;
+  color: var(--red);
+  text-shadow: .045em .045em 0 var(--ink);
+}
+.poster h1 small { display: block; font-size: .36em; color: var(--ink); text-shadow: none; }
+.poster p { max-width: 28rem; font-size: 1.15rem; margin-top: 1rem; }
+.poster .stamp { margin-top: 1.75rem; font-size: 1.3rem; }
+
+.forms { display: grid; gap: 1.75rem; }
+.forms h2 { font-size: 1.5rem; margin-bottom: .85rem; }
+.forms .btn-block { margin-top: .85rem; }
+.inline-form { display: flex; gap: .75rem; }
+.inline-form input { text-transform: uppercase; letter-spacing: .2em; font-family: var(--display) !important; }
+.inline-form input::placeholder { text-transform: none; letter-spacing: 0; font-family: var(--body); }
+.inline-form .btn { white-space: nowrap; }
+
+.my-rooms { list-style: none; display: grid; gap: .4rem; margin-top: .5rem; }
+.my-rooms a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+
+/* =================== หน้าผู้จัด =================== */
+.host { width: min(100% - 2rem, 90rem); margin: 0 auto; padding: .75rem 0 3rem; }
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  border-bottom: 3px double var(--ink);
+  padding-bottom: .75rem;
+}
+.masthead h1 { font-size: clamp(1.7rem, 4vw, 3.2rem); overflow-wrap: anywhere; }
+.tools { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+.stage { display: grid; gap: 1.75rem; margin-top: 1.5rem; align-items: start; }
+@media (min-width: 900px) { .stage { grid-template-columns: minmax(18rem, 24rem) 1fr; } }
+
+.qr-ticket { text-align: center; padding: 0; }
+.qr-ticket .part { padding: 1.1rem 1.25rem; }
+.qr-ticket h2 { font-size: 1.45rem; }
+.qr {
+  width: 100%;
+  max-width: 19rem;
+  margin: .75rem auto 0;
+  background: #fffdf5;
+  border: 2px solid var(--ink);
+  padding: .6rem;
+}
+.qr svg { display: block; width: 100%; height: auto; }
+.code {
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 4vw, 3rem);
+  letter-spacing: .14em;
+  color: var(--red);
+  line-height: 1.2;
+}
+.join-url { font-size: .85rem; overflow-wrap: anywhere; color: var(--ink-soft); }
+
+.scoreboard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.tally { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.tally strong { font-family: var(--display); font-weight: 400; font-size: clamp(3.5rem, 8vw, 6.5rem); line-height: 1; }
+.tally em { font-style: normal; font-size: 1.2rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: .85rem; align-items: center; }
+
+.meter { height: 14px; margin-top: 1rem; border: 2px solid var(--ink); background: #fffdf5; }
+.meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 8px, var(--gold) 8px 16px);
+  transition: width .5s;
+}
+
+.tabs { display: flex; gap: .4rem; margin: 1.75rem 0 0; border-bottom: 2px solid var(--ink); }
+.tabs button {
+  font: 600 1rem var(--body);
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  padding: .45rem 1.1rem;
+  cursor: pointer;
+}
+.tabs button[aria-selected='true'] { background: var(--ink); color: var(--sheet); }
+
+.panel { padding-top: 1.25rem; }
+
+/* ตั๋วบนกระดาน: มีรอยบากสองข้างเหมือนตั๋วจริง */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr));
+  gap: .7rem;
+}
+.tix {
+  position: relative;
+  min-height: 5.6rem;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: .45rem .75rem;
+  font: inherit;
+  color: var(--ink);
+  background: #fffdf5;
+  border: 0;
+  -webkit-mask: radial-gradient(circle 8px at 0 50%, #0000 96%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 50%, #0000 96%, #000 100%) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 8px at 0 50%, #0000 96%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 50%, #0000 96%, #000 100%) right / 51% 100% no-repeat;
+}
+.tix b { font-family: var(--display); font-weight: 400; font-size: 1.55rem; line-height: 1.2; }
+.tix span { font-size: .85rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.tix small { font-size: .75rem; line-height: 1.3; overflow-wrap: anywhere; }
+.tix.free { background: rgb(255 253 245 / .35); color: rgb(28 34 82 / .35); }
+.tix.taken { background: var(--gold); }
+.tix.fresh { animation: drop .4s cubic-bezier(.2, 1.5, .4, 1); }
+button.tix.taken { cursor: pointer; }
+button.tix.taken:hover { filter: brightness(1.08); }
+button.tix:focus-visible { outline-offset: -4px; }
+.tix.counting { animation: shake .3s linear infinite; }
+.tix.won { background: #fffdf5; }
+.tix.grand { background: var(--red); color: #fff8e8; }
+@keyframes drop { from { transform: translateY(-12px) rotate(-6deg); opacity: 0; } }
+@keyframes shake { 25% { transform: rotate(-2.5deg); } 75% { transform: rotate(2.5deg); } }
+
+.winners { margin-bottom: 1.5rem; }
+.winners h2 { font-size: 2rem; margin-bottom: .75rem; }
+.winners ol { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+.winners li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  align-items: center;
+  background: var(--red);
+  color: #fff8e8;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  padding: .85rem 1rem;
+}
+.winners li b { font-family: var(--display); font-weight: 400; font-size: 2.4rem; border-right: 3px dotted currentColor; padding-right: 1rem; }
+.winners li strong { display: block; font-size: 1.3rem; overflow-wrap: anywhere; }
+.winners li span { display: block; overflow-wrap: anywhere; }
+
+.settings { max-width: 52rem; display: grid; gap: 1.1rem; }
+.field-row { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .field-row { grid-template-columns: 2fr 1fr; } }
+.prize-rows { display: grid; gap: .6rem; }
+.prize-row { display: grid; grid-template-columns: 1fr 5.5rem auto auto; gap: .6rem; align-items: center; }
+.prize-row label { display: flex; align-items: center; gap: .35rem; margin: 0; white-space: nowrap; }
+.prize-row input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--red); }
+@media (max-width: 560px) {
+  .prize-row { grid-template-columns: 5.5rem 1fr auto; padding-bottom: .6rem; border-bottom: 3px dotted rgb(28 34 82 / .35); }
+  .prize-row input[type='text'] { grid-column: 1 / -1; }
+}
+
+/* =================== หน้าผู้เล่น =================== */
+.play { width: min(100% - 2rem, 25rem); margin: 0 auto; padding: .75rem 0 2.5rem; }
+.play > header { text-align: center; margin-bottom: 1.25rem; }
+.play > header h1 { font-size: 1.8rem; overflow-wrap: anywhere; }
+
+.join-card h2 { font-size: 1.4rem; margin-bottom: .75rem; }
+.join-card .btn { margin-top: .5rem; font-size: 1.15rem; }
+
+.ticket {
+  filter: drop-shadow(6px 6px 0 var(--ink));
+  animation: print .7s cubic-bezier(.2, 1.2, .4, 1);
+}
+@keyframes print { from { transform: translateY(-2.5rem) rotate(-4deg); opacity: 0; } }
+.ticket-top {
+  background: var(--grain), var(--gold);
+  text-align: center;
+  padding: 1.25rem 1rem 1.4rem;
+  border-radius: 14px 14px 0 0;
+  -webkit-mask: radial-gradient(circle 13px at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 13px at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 13px at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 13px at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+}
+.ticket-top .number { font-family: var(--display); font-size: 7rem; line-height: 1.15; color: var(--ink); }
+.ticket-top .owner { font-weight: 700; font-size: 1.2rem; overflow-wrap: anywhere; }
+
+.ticket-body { position: relative; min-height: 14rem; }
+.result, .seal {
+  min-height: 14rem;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .75rem;
+  text-align: center;
+  padding: 1.5rem 1.25rem;
+  border-radius: 0 0 14px 14px;
+}
+.result { background: var(--grain), #fffdf5; }
+.result h2 { font-size: 2rem; overflow-wrap: anywhere; }
+.result .stamp { font-size: 1.1rem; }
+.ticket.grand .result { background: var(--grain), var(--red); color: #fff8e8; }
+.ticket.grand .result .stamp { color: #ffe08a; mix-blend-mode: normal; }
+
+/* ฝาผนึก: ฉีกตามรอยปรุแล้วร่วงลง */
+.seal {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, #fffdf5 0 14px, #f4e6c1 14px 28px);
+  border-top: 5px dotted var(--ink);
+  transform-origin: 0 0;
+}
+.seal .stamp { font-size: 2.2rem; }
+.ticket.counting { animation: shake .3s linear infinite; }
+.ticket.opened .seal { visibility: hidden; }
+.ticket.tearing .seal { visibility: visible; animation: tear 1.15s cubic-bezier(.55, 0, .8, .45) forwards; }
+@keyframes tear {
+  25% { transform: rotate(7deg); }
+  45% { transform: rotate(5deg) translateY(4px); }
+  100% { transform: translate(2rem, 110vh) rotate(38deg); }
+}
+.ticket.opened.tearing .result > * { animation: pop .5s .35s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+
+.play-note { text-align: center; margin-top: 1.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .ticket.tearing .seal { visibility: hidden; }
+}

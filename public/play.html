@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ตั๋วของคุณ — จับฉลาก</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="bunting" aria-hidden="true"></div>
+  <main class="play">
+    <header>
+      <h1 id="title">กำลังเปิดห้อง…</h1>
+      <p class="muted" id="meta"></p>
+    </header>
+
+    <form class="sheet join-card" id="join" hidden>
+      <h2>เขียนชื่อลงตั๋ว</h2>
+      <label for="name">ชื่อของคุณ (คนอื่นห้ามซ้ำ)</label>
+      <input id="name" type="text" maxlength="24" placeholder="เช่น มายด์ บัญชี" autocomplete="nickname" required>
+      <p class="error-text" id="join-error" role="alert"></p>
+      <button class="btn btn-red btn-block" type="submit">รับตั๋ว</button>
+    </form>
+
+    <section id="ticket-area" hidden>
+      <article class="ticket" id="ticket">
+        <div class="ticket-top">
+          <p>หมายเลขของคุณ</p>
+          <div class="number" id="number">00</div>
+          <p class="owner" id="owner"></p>
+        </div>
+        <div class="ticket-body">
+          <div class="result" id="result" aria-live="polite">
+            <span class="stamp" id="result-stamp"></span>
+            <h2 id="prize"></h2>
+            <p id="result-note"></p>
+          </div>
+          <div class="seal">
+            <span class="stamp">ผนึกแล้ว</span>
+            <p><strong>เปิดหน้านี้ค้างไว้</strong><br>ผนึกจะฉีกเองเมื่อผู้จัดเปิดฉลาก</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="sheet play-note" id="notice" hidden>
+      <h2 id="notice-title"></h2>
+      <p id="notice-text"></p>
+      <p><a href="/">กลับหน้าแรก</a></p>
+    </section>
+  </main>
+  <script type="module" src="/js/play.js"></script>
+</body>
+</html>

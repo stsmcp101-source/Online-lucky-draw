@@ -1,0 +1,16 @@
+{
+  "name": "lucky-draw",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/draw.test.js",
+    "test:e2e": "node --test test/e2e.mjs"
+  },
+  "devDependencies": {
+    "qrcode-generator": "^2.0.4",
+    "wrangler": "^4.171.1"
+  }
+}

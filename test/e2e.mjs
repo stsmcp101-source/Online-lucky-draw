@@ -1,0 +1,78 @@
+// ต้องรัน `npm run dev` ค้างไว้ก่อน แล้วจึงรัน `npm run test:e2e`
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8787';
+
+async function api(path, { method = 'GET', body, key } = {}) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: key ? { Authorization: `Bearer ${key}` } : {},
+    body: body && JSON.stringify(body),
+  });
+  return { status: res.status, data: await res.json() };
+}
+
+function listen(code, hello) {
+  const ws = new WebSocket(`${BASE.replace(/^http/, 'ws')}/api/rooms/${code}/ws`);
+  const seen = [];
+  ws.addEventListener('open', () => ws.send(JSON.stringify({ type: 'hello', ...hello })));
+  ws.addEventListener('message', (e) => seen.push(JSON.parse(e.data)));
+  const until = async (match, timeout = 8000) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      const last = seen.at(-1);
+      if (last && match(last)) return last;
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    throw new Error(`timeout: ${JSON.stringify(seen.at(-1))}`);
+  };
+  return { ws, seen, until };
+}
+
+test('ใช้งานครบรอบ', async () => {
+  const created = await api('/api/rooms', { method: 'POST', body: { title: 'ทดสอบ' } });
+  assert.equal(created.status, 201);
+  const { code, hostKey } = created.data;
+  const room = `/api/rooms/${code}`;
+
+  const config = { capacity: 3, prizes: [{ name: 'ทีวี', qty: 1, grand: true }] };
+  assert.equal((await api(`${room}/config`, { method: 'PUT', body: config })).status, 401);
+  assert.equal((await api(`${room}/config`, { method: 'PUT', body: config, key: 'x' })).status, 401);
+  assert.equal((await api(`${room}/config`, { method: 'PUT', body: config, key: hostKey })).status, 200);
+
+  const joinAs = (name, deviceId) => api(`${room}/join`, { method: 'POST', body: { name, deviceId } });
+  const a = (await joinAs('เอ', 'dev-a')).data;
+  const again = (await joinAs('เอ', 'dev-a')).data;
+  assert.deepEqual(again, a);
+  const b = (await joinAs('บี', 'dev-b')).data;
+
+  const host = listen(code, { hostKey });
+  const phone = listen(code, { token: a.token });
+  const other = listen(code, { token: b.token });
+  await host.until((s) => s.players?.length === 2);
+
+  const bId = host.seen.at(-1).players.find((p) => p.name === 'บี').id;
+  assert.equal((await api(`${room}/players/${bId}`, { method: 'DELETE', key: hostKey })).status, 200);
+  await other.until((s) => s.me === null);
+
+  assert.equal((await api(`${room}/reveal`, { method: 'POST' })).status, 401);
+  assert.equal((await api(`${room}/reveal`, { method: 'POST', key: hostKey })).status, 200);
+  const counting = await phone.until((s) => s.phase === 'countdown');
+  assert.equal(counting.me.prize, undefined);
+
+  const done = await phone.until((s) => s.phase === 'revealed');
+  assert.equal(done.me.prize.name, 'ทีวี');
+  assert.equal((await host.until((s) => s.phase === 'revealed')).players[0].prize.name, 'ทีวี');
+  assert.equal((await joinAs('ซี', 'dev-c')).status, 409);
+
+  assert.equal((await api(`${room}/new-round`, { method: 'POST', key: hostKey })).status, 200);
+  await phone.until((s) => s.phase === 'open' && s.me === null);
+
+  for (const c of [host, phone, other]) c.ws.close();
+});
+
+test('ห้องที่ไม่มีอยู่ และเส้นทางสร้างห้องภายใน', async () => {
+  assert.equal((await api('/api/rooms/ZZZZZZ')).status, 404);
+  assert.equal((await api('/api/rooms/ZZZZZZ/create', { method: 'POST', body: {} })).status, 404);
+});

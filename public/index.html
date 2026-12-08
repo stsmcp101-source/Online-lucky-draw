@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>จับฉลาก — สแกนรับตั๋ว เปิดพร้อมกัน</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="bunting" aria-hidden="true"></div>
+  <main class="home">
+    <section class="poster">
+      <h1><small>สแกน · รับตั๋ว · ลุ้น</small>จับฉลาก</h1>
+      <p>ผู้จัดฉาย QR ขึ้นจอ ทุกคนสแกนรับหมายเลขด้วยมือถือตัวเอง แล้วฉีกผนึกพร้อมกันทั้งงาน</p>
+      <span class="stamp">ไม่ต้องลงแอป</span>
+    </section>
+
+    <div class="forms">
+      <form class="sheet" id="create">
+        <h2>ตั้งโต๊ะจับฉลาก</h2>
+        <label for="title">ชื่องาน</label>
+        <input id="title" type="text" maxlength="60" placeholder="เช่น ปาร์ตี้ปีใหม่ ฝ่ายบัญชี" autocomplete="off">
+        <button class="btn btn-red btn-block" type="submit">สร้างห้องใหม่</button>
+        <p class="error-text" id="create-error" role="alert"></p>
+      </form>
+
+      <form class="sheet" id="enter">
+        <h2>มีรหัสห้องแล้ว</h2>
+        <label for="code">รหัส 6 ตัว</label>
+        <div class="inline-form">
+          <input id="code" type="text" maxlength="6" placeholder="พิมพ์รหัส" autocomplete="off" autocapitalize="characters" required>
+          <button class="btn btn-gold" type="submit">เข้าร่วม</button>
+        </div>
+      </form>
+
+      <section id="mine" hidden>
+        <p class="muted">ห้องที่คุณสร้างไว้ในเครื่องนี้</p>
+        <ul class="my-rooms" id="mine-list"></ul>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/home.js"></script>
+</body>
+</html>

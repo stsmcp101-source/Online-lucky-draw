@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>โต๊ะผู้จัด — จับฉลาก</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="bunting" aria-hidden="true"></div>
+
+  <main class="host" id="app" hidden>
+    <header class="masthead">
+      <h1 id="title"></h1>
+      <div class="tools">
+        <button class="btn btn-small" id="btn-sound" type="button"></button>
+        <button class="btn btn-small" id="btn-full" type="button">เต็มจอ</button>
+        <button class="btn btn-small" id="btn-host-link" type="button" title="ใช้เปิดหน้าผู้จัดบนเครื่องอื่น ห้ามส่งให้ผู้เล่น">คัดลอกลิงก์ผู้จัด</button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <aside class="sheet qr-ticket">
+        <div class="part">
+          <h2>สแกนรับตั๋ว</h2>
+          <div class="qr" id="qr" role="img" aria-label="QR สำหรับเข้าร่วม"></div>
+        </div>
+        <div class="perf" aria-hidden="true"></div>
+        <div class="part">
+          <p class="muted">รหัสห้อง</p>
+          <p class="code" id="code"></p>
+          <p class="join-url" id="join-url"></p>
+          <p><button class="linkish" id="btn-copy" type="button">คัดลอกลิงก์เข้าร่วม</button></p>
+        </div>
+      </aside>
+
+      <div>
+        <section class="sheet">
+          <div class="scoreboard">
+            <div class="tally" aria-live="polite">
+              <strong id="count">0</strong>
+              <em id="capacity"></em>
+            </div>
+            <div class="actions">
+              <button class="btn btn-red btn-draw" id="btn-reveal" type="button">เปิดฉลาก!</button>
+              <button class="btn" id="btn-csv" type="button" hidden>ดาวน์โหลดผล (CSV)</button>
+              <button class="btn btn-gold" id="btn-new" type="button" hidden>เริ่มรอบใหม่</button>
+            </div>
+          </div>
+          <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+          <p class="muted" id="hint"></p>
+        </section>
+
+        <nav class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-board" aria-selected="true">กระดานตั๋ว</button>
+          <button type="button" role="tab" id="tab-settings" aria-selected="false">ตั้งค่ารางวัล</button>
+        </nav>
+
+        <section class="panel" id="panel-board">
+          <div class="winners" id="winners" hidden>
+            <h2>ประกาศผลรางวัลใหญ่</h2>
+            <ol id="winner-list"></ol>
+          </div>
+          <div class="board" id="board"></div>
+        </section>
+
+        <form class="panel settings" id="panel-settings" hidden novalidate>
+          <div class="field-row">
+            <div>
+              <label for="set-title">ชื่องาน</label>
+              <input id="set-title" type="text" maxlength="60">
+            </div>
+            <div>
+              <label for="set-capacity">จำนวนตั๋ว (2–500)</label>
+              <input id="set-capacity" type="number" min="2" max="500" inputmode="numeric">
+            </div>
+          </div>
+          <div>
+            <label>รายการรางวัล</label>
+            <div class="prize-rows" id="prize-rows"></div>
+          </div>
+          <div><button class="btn btn-small" id="btn-add-prize" type="button">+ เพิ่มรางวัล</button></div>
+          <div>
+            <label for="set-consolation">คนที่ไม่ได้รางวัลข้างบน จะเห็นข้อความนี้</label>
+            <input id="set-consolation" type="text" maxlength="80">
+          </div>
+          <p class="muted" id="prize-summary"></p>
+          <p class="error-text" id="settings-error" role="alert"></p>
+          <div><button class="btn btn-red" id="btn-save" type="submit">บันทึก</button></div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <main class="play" id="denied" hidden>
+    <section class="sheet play-note">
+      <h2 id="denied-title">หน้านี้สำหรับผู้จัด</h2>
+      <p id="denied-text">เปิดจากเครื่องที่สร้างห้อง หรือใช้ลิงก์ผู้จัด</p>
+      <p><a href="/">กลับหน้าแรก</a></p>
+    </section>
+  </main>
+
+  <dialog id="confirm">
+    <h3 id="confirm-title"></h3>
+    <p id="confirm-text"></p>
+    <form method="dialog" class="row">
+      <button class="btn" value="no">ยกเลิก</button>
+      <button class="btn btn-red" value="yes" id="confirm-yes">ยืนยัน</button>
+    </form>
+  </dialog>
+
+  <script src="/vendor/qrcode.js"></script>
+  <script type="module" src="/js/host.js"></script>
+</body>
+</html>
