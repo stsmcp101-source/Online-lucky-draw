@@ -1,5 +1,5 @@
 import {
-  $, store, api, toast, pad, roomCode, deviceId, liveRoom, countdown, confetti, sound,
+  $, store, api, toast, pad, roomCode, deviceId, liveRoom, countdown, confetti, sound, imageUrl,
 } from './common.js';
 
 const code = roomCode();
@@ -57,6 +57,7 @@ function render(state) {
   $('#prize').textContent = opened ? me.prize.name : '';
   $('#result-stamp').textContent = opened ? (me.prize.grand ? 'ถูกรางวัลใหญ่!' : 'เปิดแล้ว') : '';
   $('#result-note').textContent = opened ? 'โชว์หน้านี้ให้ผู้จัดเพื่อรับของ' : '';
+  showPicture(opened ? me.prize : null);
 
   if (opened && justOpened) {
     ticket.classList.add('tearing');
@@ -64,6 +65,21 @@ function render(state) {
     navigator.vibrate?.([80, 60, 160]);
     if (me.prize.grand) confetti();
   }
+}
+
+function showPicture(prize) {
+  const img = $('#prize-image');
+  if (!prize?.image) {
+    img.hidden = true;
+    img.removeAttribute('src');
+    return;
+  }
+  const src = imageUrl(code, prize.image);
+  if (img.getAttribute('src') === src) return;
+  img.alt = prize.name;
+  img.onload = () => { img.hidden = false; };
+  img.onerror = () => { img.hidden = true; };
+  img.src = src;
 }
 
 $('#join').addEventListener('submit', async (event) => {

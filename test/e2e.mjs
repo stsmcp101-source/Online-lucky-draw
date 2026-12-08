@@ -76,3 +76,36 @@ test('ห้องที่ไม่มีอยู่ และเส้นท�
   assert.equal((await api('/api/rooms/ZZZZZZ')).status, 404);
   assert.equal((await api('/api/rooms/ZZZZZZ/create', { method: 'POST', body: {} })).status, 404);
 });
+
+test('รูปรางวัล: อัปโหลด เปิดดู และลบเมื่อไม่ใช้', async () => {
+  const { code, hostKey } = (await api('/api/rooms', { method: 'POST', body: { title: 'รูป' } })).data;
+  const room = `/api/rooms/${code}`;
+  const upload = (bytes, key = hostKey) => fetch(`${BASE}${room}/images`, {
+    method: 'PUT',
+    headers: key ? { Authorization: `Bearer ${key}` } : {},
+    body: bytes,
+  });
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+  assert.equal((await upload(jpeg, null)).status, 401);
+  assert.equal((await upload(new TextEncoder().encode('<svg onload=alert(1)>'))).status, 415);
+  const huge = new Uint8Array(400_000);
+  huge.set(jpeg);
+  assert.equal((await upload(huge)).status, 413);
+
+  const ok = await upload(jpeg);
+  assert.equal(ok.status, 201);
+  const { id } = await ok.json();
+
+  const got = await fetch(`${BASE}${room}/images/${id}`);
+  assert.equal(got.status, 200);
+  assert.equal(got.headers.get('content-type'), 'image/jpeg');
+  assert.equal(got.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(new Uint8Array(await got.arrayBuffer()), jpeg);
+
+  const save = (prizes) => api(`${room}/config`, { method: 'PUT', body: { prizes }, key: hostKey });
+  assert.equal((await save([{ name: 'หม้อ', qty: 1, image: id }])).status, 200);
+  assert.equal((await fetch(`${BASE}${room}/images/${id}`)).status, 200);
+  assert.equal((await save([{ name: 'หม้อ', qty: 1 }])).status, 200);
+  assert.equal((await fetch(`${BASE}${room}/images/${id}`)).status, 404);
+});

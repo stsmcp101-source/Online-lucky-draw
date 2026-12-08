@@ -39,6 +39,17 @@ export const roomCode = () =>
 
 export const pad = (n) => String(n).padStart(2, '0');
 
+export function myRooms() {
+  try { return JSON.parse(store.get('ld.rooms')) ?? []; } catch { return []; }
+}
+
+export function rememberRoom(code, title) {
+  const rooms = [{ code, title }, ...myRooms().filter((r) => r.code !== code)].slice(0, 5);
+  store.set('ld.rooms', JSON.stringify(rooms));
+}
+
+export const imageUrl = (code, id) => `/api/rooms/${code}/images/${id}`;
+
 export async function api(path, { method = 'GET', body, key } = {}) {
   let res;
   try {

@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   DrawError, createRoom, join, updateConfig, removePlayer, startReveal, newRound, view, sameSecret,
 } from './draw.js';
+import { readImage, MAX_IMAGES } from './image.js';
 
 /** หนึ่ง Durable Object ต่อหนึ่งห้อง */
 export class Room extends DurableObject {
@@ -50,6 +51,20 @@ export class Room extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
 
+    // รหัสรูปเดาไม่ได้ และผู้เล่นรู้รหัสเมื่อเปิดผลแล้วเท่านั้น
+    const picture = pathname.match(/^\/images\/([a-f0-9]{32})$/);
+    if (picture && method === 'GET') {
+      const stored = await this.ctx.storage.get(`img:${picture[1]}`);
+      if (!stored) throw new DrawError(404, 'ไม่พบรูป');
+      return new Response(stored.bytes, {
+        headers: {
+          'Content-Type': stored.type,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'private, max-age=604800, immutable',
+        },
+      });
+    }
+
     if (pathname === '/join' && method === 'POST') {
       const { name, deviceId } = await body();
       const ticket = join(this.room, { name, deviceId, now });
@@ -62,9 +77,20 @@ export class Room extends DurableObject {
       throw new DrawError(401, 'เฉพาะผู้จัดเท่านั้น');
     }
 
+    if (pathname === '/images' && method === 'PUT') {
+      if ((this.room.images?.length ?? 0) >= MAX_IMAGES) throw new DrawError(409, 'รูปเต็มแล้ว กดบันทึกเพื่อล้างรูปที่ไม่ได้ใช้');
+      const image = await readImage(request);
+      const id = crypto.randomUUID().replaceAll('-', '');
+      await this.ctx.storage.put(`img:${id}`, image);
+      (this.room.images ??= []).push(id);
+      await this.ctx.storage.put('room', this.room);
+      return Response.json({ id }, { status: 201 });
+    }
+
     const player = pathname.match(/^\/players\/(\d+)$/);
     if (pathname === '/config' && method === 'PUT') {
       updateConfig(this.room, await body(), now);
+      await this.dropUnusedImages();
     } else if (pathname === '/reveal' && method === 'POST') {
       startReveal(this.room, now);
       await this.ctx.storage.setAlarm(this.room.revealAt);
@@ -78,6 +104,14 @@ export class Room extends DurableObject {
     }
     await this.commit();
     return Response.json({ ok: true });
+  }
+
+  async dropUnusedImages() {
+    const used = new Set(this.room.prizes.map((p) => p.image));
+    const unused = (this.room.images ?? []).filter((id) => !used.has(id));
+    if (!unused.length) return;
+    this.room.images = this.room.images.filter((id) => used.has(id));
+    for (const id of unused) await this.ctx.storage.delete(`img:${id}`);
   }
 
   async commit() {

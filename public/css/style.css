@@ -54,6 +54,7 @@ p { text-wrap: pretty; }
   padding: .65em 1.1em;
   box-shadow: 3px 3px 0 var(--ink);
   cursor: pointer;
+  text-decoration: none;
   transition: transform .08s, box-shadow .08s;
 }
 .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
@@ -345,7 +346,7 @@ button.tix:focus-visible { outline-offset: -4px; }
 .winners ol { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
 .winners li {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: 1rem;
   align-items: center;
   background: var(--red);
@@ -358,17 +359,48 @@ button.tix:focus-visible { outline-offset: -4px; }
 .winners li b { font-family: var(--display); font-weight: 400; font-size: 2.4rem; border-right: 3px dotted currentColor; padding-right: 1rem; }
 .winners li strong { display: block; font-size: 1.3rem; overflow-wrap: anywhere; }
 .winners li span { display: block; overflow-wrap: anywhere; }
+.winners li img { width: 5rem; height: 5rem; object-fit: contain; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
 
 .settings { max-width: 52rem; display: grid; gap: 1.1rem; }
 .field-row { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 600px) { .field-row { grid-template-columns: 2fr 1fr; } }
 .prize-rows { display: grid; gap: .6rem; }
-.prize-row { display: grid; grid-template-columns: 1fr 5.5rem auto auto; gap: .6rem; align-items: center; }
-.prize-row label { display: flex; align-items: center; gap: .35rem; margin: 0; white-space: nowrap; }
+.prize-row { display: grid; grid-template-columns: auto 1fr 5.5rem auto auto; gap: .6rem; align-items: center; }
+.picture-wrap { position: relative; }
+.prize-row .picture {
+  display: grid;
+  place-content: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  overflow: hidden;
+  font-size: .75rem;
+  text-align: center;
+  background: #fffdf5;
+  border: 2px dashed var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.picture img { width: 3.4rem; height: 3.4rem; object-fit: cover; display: block; }
+.picture:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+.picture-clear {
+  position: absolute;
+  top: -.45rem;
+  right: -.45rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  font: 700 .95rem/1 var(--body);
+  color: #fff8e8;
+  background: var(--red);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.prize-row label:not(.picture) { display: flex; align-items: center; gap: .35rem; margin: 0; white-space: nowrap; }
 .prize-row input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--red); }
 @media (max-width: 560px) {
-  .prize-row { grid-template-columns: 5.5rem 1fr auto; padding-bottom: .6rem; border-bottom: 3px dotted rgb(28 34 82 / .35); }
-  .prize-row input[type='text'] { grid-column: 1 / -1; }
+  .prize-row { grid-template-columns: auto 5.5rem 1fr auto; padding-bottom: .6rem; border-bottom: 3px dotted rgb(28 34 82 / .35); }
+  .prize-row input[type='text'] { grid-column: 2 / -1; }
 }
 
 /* =================== หน้าผู้เล่น =================== */
@@ -410,6 +442,7 @@ button.tix:focus-visible { outline-offset: -4px; }
 }
 .result { background: var(--grain), #fffdf5; }
 .result h2 { font-size: 2rem; overflow-wrap: anywhere; }
+.prize-image { max-width: 100%; max-height: 15rem; background: #fff; border: 3px solid var(--ink); border-radius: 8px; }
 .result .stamp { font-size: 1.1rem; }
 .ticket.grand .result { background: var(--grain), var(--red); color: #fff8e8; }
 .ticket.grand .result .stamp { color: #ffe08a; mix-blend-mode: normal; }
@@ -434,6 +467,7 @@ button.tix:focus-visible { outline-offset: -4px; }
 .ticket.opened.tearing .result > * { animation: pop .5s .35s cubic-bezier(.2, 1.6, .4, 1) backwards; }
 
 .play-note { text-align: center; margin-top: 1.5rem; }
+.play-home { text-align: center; margin-top: 2rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -126,11 +126,18 @@ export function join(room, { name, deviceId, now }) {
 
 function parsePrizes(list) {
   if (!Array.isArray(list) || list.length > 100) fail(400, 'รายการรางวัลไม่ถูกต้อง');
-  return list.map((p) => ({
-    name: text(p?.name, 80, 'ชื่อรางวัล'),
-    qty: integer(p?.qty, 1, 500, 'จำนวนรางวัล'),
-    grand: Boolean(p?.grand),
-  }));
+  return list.map((p) => {
+    const prize = {
+      name: text(p?.name, 80, 'ชื่อรางวัล'),
+      qty: integer(p?.qty, 1, 500, 'จำนวนรางวัล'),
+      grand: Boolean(p?.grand),
+    };
+    if (p?.image) {
+      if (!/^[a-f0-9]{32}$/.test(p.image)) fail(400, 'รูปรางวัลไม่ถูกต้อง');
+      prize.image = p.image;
+    }
+    return prize;
+  });
 }
 
 export function updateConfig(room, patch, now) {
@@ -177,7 +184,7 @@ function remember(room) {
 function drawPool(room, size) {
   const expand = (grand) => shuffle(room.prizes
     .filter((p) => p.grand === grand)
-    .flatMap((p) => Array.from({ length: p.qty }, () => ({ name: p.name, grand }))));
+    .flatMap((p) => Array.from({ length: p.qty }, () => ({ name: p.name, grand, ...(p.image && { image: p.image }) }))));
   const pool = [...expand(true), ...expand(false)].slice(0, size);
   while (pool.length < size) pool.push({ name: room.consolation, grand: false });
   return shuffle(pool);

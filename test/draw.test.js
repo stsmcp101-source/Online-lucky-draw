@@ -209,3 +209,20 @@ test('500 คนและรางวัลน้อย เปิดผลได
   for (let round = 0; round < 3; round++) playRound(room, people(500));
   assert.ok(performance.now() - started < 3000);
 });
+
+test('รูปรางวัลติดไปกับผล และไม่ถูกส่งให้ผู้เล่นก่อนเปิด', () => {
+  const image = 'a'.repeat(32);
+  const room = make({ prizes: [{ name: 'หม้อ', qty: 1, grand: true, image }] });
+  const { token } = add(room, 'a');
+  startReveal(room, NOW);
+  assert.ok(!JSON.stringify(view(room, NOW, { token })).includes(image));
+  assert.equal(view(room, room.revealAt, { token }).me.prize.image, image);
+});
+
+test('รหัสรูปที่ผิดรูปแบบถูกปฏิเสธ และรางวัลไม่มีรูปได้', () => {
+  const room = make();
+  const bad = [{ name: 'x', qty: 1, image: '../hack' }];
+  assert.throws(() => updateConfig(room, { prizes: bad }, NOW), status(400));
+  updateConfig(room, { prizes: [{ name: 'x', qty: 1, image: '' }] }, NOW);
+  assert.equal(room.prizes[0].image, undefined);
+});

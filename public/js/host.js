@@ -1,6 +1,7 @@
 import {
-  $, el, store, api, toast, pad, roomCode, liveRoom, countdown, confetti, sound,
+  $, el, store, api, toast, pad, roomCode, liveRoom, countdown, confetti, sound, imageUrl, rememberRoom,
 } from './common.js';
+import { shrink } from './picture.js';
 
 const code = roomCode();
 const keyName = `ld.host.${code}`;
@@ -18,6 +19,7 @@ let state = null;
 let live;
 let dirty = false;
 let knownIds = null;
+let uploading = 0;
 
 const command = async (path, method = 'POST', body) => {
   try {
@@ -93,6 +95,7 @@ function renderBoard() {
     'li', {},
     el('b', { textContent: pad(p.number) }),
     el('div', {}, el('strong', { textContent: p.name }), el('span', { textContent: p.prize.name })),
+    p.prize.image && el('img', { src: imageUrl(code, p.prize.image), alt: p.prize.name }),
   )));
 }
 
@@ -100,6 +103,8 @@ function render(next) {
   if (next.role !== 'host') return denied('รหัสผู้จัดไม่ถูกต้อง');
   const previous = state;
   state = next;
+  // จำห้องไว้ที่หน้าแรก (รวมถึงห้องที่เปิดจากลิงก์ผู้จัด) กลับหน้าแรกแล้วจะเข้าห้องเดิมได้
+  if (!previous) rememberRoom(code, state.title);
   $('#app').hidden = false;
   countdown(state, () => live.resync());
 
@@ -124,7 +129,7 @@ function render(next) {
   knownIds = new Set(state.players.map((p) => p.id));
 
   if (!dirty) fillSettings();
-  $('#btn-save').disabled = phase !== 'open';
+  lockSave();
   if (phase === 'revealed' && previous && previous.phase !== 'revealed') {
     showTab('board');
     sound.fanfare();
@@ -133,7 +138,62 @@ function render(next) {
 }
 
 /* ---------- ตั้งค่า ---------- */
-function prizeRow({ name = '', qty = 1, grand = false } = {}) {
+function lockSave() {
+  $('#btn-save').disabled = state?.phase !== 'open' || uploading > 0;
+}
+
+async function uploadImage(file) {
+  const blob = await shrink(file);
+  const res = await fetch(`/api/rooms/${code}/images`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${hostKey}` },
+    body: blob,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? 'อัปโหลดรูปไม่สำเร็จ');
+  return data.id;
+}
+
+/** ช่องรูปของรางวัลหนึ่งแถว เก็บรหัสรูปไว้ที่ row.dataset.image */
+function pictureField(row) {
+  const input = el('input', { type: 'file', accept: 'image/*', className: 'visually-hidden', ariaLabel: 'เลือกรูปรางวัล' });
+  const face = el('span');
+  const pick = el('label', { className: 'picture', title: 'เลือกรูป' }, input, face);
+  const clear = el('button', { type: 'button', className: 'picture-clear', textContent: '×', title: 'เอารูปออก', ariaLabel: 'เอารูปออก' });
+
+  const show = () => {
+    const id = row.dataset.image;
+    face.replaceChildren(id ? el('img', { src: imageUrl(code, id), alt: '' }) : '+ รูป');
+    clear.hidden = !id;
+  };
+  input.addEventListener('change', async () => {
+    const [file] = input.files;
+    input.value = '';
+    if (!file) return;
+    dirty = true;
+    uploading++;
+    lockSave();
+    face.replaceChildren('กำลังส่ง…');
+    try {
+      row.dataset.image = await uploadImage(file);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      uploading--;
+      lockSave();
+      show();
+    }
+  });
+  clear.addEventListener('click', () => {
+    delete row.dataset.image;
+    dirty = true;
+    show();
+  });
+  show();
+  return el('div', { className: 'picture-wrap' }, pick, clear);
+}
+
+function prizeRow({ name = '', qty = 1, grand = false, image } = {}) {
   const row = el(
     'div', { className: 'prize-row' },
     el('input', { type: 'text', value: name, maxLength: 80, placeholder: 'ชื่อรางวัล', ariaLabel: 'ชื่อรางวัล' }),
@@ -147,13 +207,15 @@ function prizeRow({ name = '', qty = 1, grand = false } = {}) {
     summarize();
   });
   row.append(remove);
+  if (image) row.dataset.image = image;
+  row.prepend(pictureField(row));
   return row;
 }
 
 function readPrizes() {
   return [...$('#prize-rows').children].map((row) => {
-    const [name, qty, grand] = row.querySelectorAll('input');
-    return { name: name.value, qty: Number(qty.value), grand: grand.checked };
+    const [name, qty, grand] = row.querySelectorAll('input:not([type="file"])');
+    return { name: name.value, qty: Number(qty.value), grand: grand.checked, image: row.dataset.image };
   });
 }
 
@@ -183,7 +245,7 @@ $('#panel-settings').addEventListener('input', () => {
 $('#btn-add-prize').addEventListener('click', () => {
   const row = prizeRow();
   $('#prize-rows').append(row);
-  row.querySelector('input').focus();
+  row.querySelector('input[type="text"]').focus();
   dirty = true;
   summarize();
 });
@@ -215,6 +277,12 @@ function showTab(name) {
     $(`#tab-${tab}`).setAttribute('aria-selected', String(tab === name));
   }
 }
+$('#btn-home').addEventListener('click', async (event) => {
+  if (!dirty) return;
+  event.preventDefault();
+  if (await ask('ยังไม่ได้บันทึก', 'ออกตอนนี้ การแก้ไขรางวัลจะหายไป', 'ออกเลย')) location.href = '/';
+});
+
 $('#tab-board').addEventListener('click', () => showTab('board'));
 $('#tab-settings').addEventListener('click', () => showTab('settings'));
 
