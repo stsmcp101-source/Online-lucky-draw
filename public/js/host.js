@@ -1,5 +1,5 @@
 import {
-  $, el, store, api, toast, pad, roomCode, liveRoom, countdown, confetti, sound, imageUrl, rememberRoom,
+  $, el, store, api, toast, pad, roomCode, liveRoom, countdown, confetti, sound, imageUrl, rememberRoom, ask,
 } from './common.js';
 import { shrink } from './picture.js';
 
@@ -30,18 +30,6 @@ const command = async (path, method = 'POST', body) => {
     return false;
   }
 };
-
-function ask(title, text, yes) {
-  const dialog = $('#confirm');
-  $('#confirm-title').textContent = title;
-  $('#confirm-text').textContent = text;
-  $('#confirm-yes').textContent = yes;
-  dialog.returnValue = '';
-  dialog.showModal();
-  return new Promise((resolve) => {
-    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
-  });
-}
 
 function denied(title, text) {
   $('#app').hidden = true;

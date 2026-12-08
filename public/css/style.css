@@ -226,8 +226,9 @@ dialog .row { display: flex; justify-content: flex-end; gap: .75rem; margin-top:
 .inline-form input::placeholder { text-transform: none; letter-spacing: 0; font-family: var(--body); }
 .inline-form .btn { white-space: nowrap; }
 
-.my-rooms { list-style: none; display: grid; gap: .4rem; margin-top: .5rem; }
-.my-rooms a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+.my-rooms { list-style: none; display: grid; gap: .55rem; margin-top: .5rem; }
+.my-rooms li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-bottom: 3px dotted rgb(28 34 82 / .3); padding-bottom: .55rem; }
+.my-rooms a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; min-width: 0; overflow-wrap: anywhere; }
 
 /* =================== หน้าผู้จัด =================== */
 .host { width: min(100% - 2rem, 90rem); margin: 0 auto; padding: .75rem 0 3rem; }

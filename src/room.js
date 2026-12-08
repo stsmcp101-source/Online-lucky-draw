@@ -77,6 +77,11 @@ export class Room extends DurableObject {
       throw new DrawError(401, 'เฉพาะผู้จัดเท่านั้น');
     }
 
+    if (pathname === '/' && method === 'DELETE') {
+      await this.destroy();
+      return Response.json({ ok: true });
+    }
+
     if (pathname === '/images' && method === 'PUT') {
       if ((this.room.images?.length ?? 0) >= MAX_IMAGES) throw new DrawError(409, 'รูปเต็มแล้ว กดบันทึกเพื่อล้างรูปที่ไม่ได้ใช้');
       const image = await readImage(request);
@@ -104,6 +109,14 @@ export class Room extends DurableObject {
     }
     await this.commit();
     return Response.json({ ok: true });
+  }
+
+  /** ลบห้องถาวร: ตัดทุกการเชื่อมต่อ แล้วล้างข้อมูลรวมถึงรูป */
+  async destroy() {
+    this.room = null;
+    for (const ws of this.ctx.getWebSockets()) ws.close(4004, 'closed');
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
   }
 
   async dropUnusedImages() {
@@ -161,9 +174,7 @@ export class Room extends DurableObject {
     if (!this.room) return;
     const now = Date.now();
     if (now >= this.room.expiresAt) {
-      for (const ws of this.ctx.getWebSockets()) ws.close(4004, 'expired');
-      this.room = null;
-      await this.ctx.storage.deleteAll();
+      await this.destroy();
       return;
     }
     if (this.room.revealAt && now < this.room.revealAt) {

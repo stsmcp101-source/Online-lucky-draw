@@ -68,6 +68,24 @@ export async function api(path, { method = 'GET', body, key } = {}) {
   return data;
 }
 
+/** กล่องยืนยันก่อนทำสิ่งที่ย้อนกลับไม่ได้ (หน้าที่เรียกต้องมี <dialog id="confirm">) */
+export function ask(title, message, yes) {
+  const dialog = $('#confirm');
+  $('#confirm-title').textContent = title;
+  $('#confirm-text').textContent = message;
+  $('#confirm-yes').textContent = yes;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+  });
+}
+
+export function forgetRoom(code) {
+  store.set('ld.rooms', JSON.stringify(myRooms().filter((r) => r.code !== code)));
+  store.remove(`ld.host.${code}`);
+}
+
 let toastTimer;
 export function toast(message) {
   let node = $('.toast');
@@ -122,7 +140,18 @@ export function liveRoom(code, { auth, onState, onGone }) {
       }
       banner.hidden = false;
       timer = setTimeout(open, Math.min(8000, 600 * 2 ** retry++));
+      if (retry >= 2) checkGone();
     };
+  }
+
+  // เครื่องที่หลับอยู่ตอนห้องถูกลบ จะไม่ได้รับรหัสปิด ต้องถามเซิร์ฟเวอร์เอง
+  async function checkGone() {
+    const res = await fetch(`/api/rooms/${code}`).catch(() => null);
+    if (res?.status !== 404 || stopped) return;
+    stopped = true;
+    clearTimeout(timer);
+    banner.hidden = true;
+    onGone();
   }
 
   setInterval(() => {

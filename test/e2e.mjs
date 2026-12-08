@@ -109,3 +109,21 @@ test('รูปรางวัล: อัปโหลด เปิดดู แ�
   assert.equal((await save([{ name: 'หม้อ', qty: 1 }])).status, 200);
   assert.equal((await fetch(`${BASE}${room}/images/${id}`)).status, 404);
 });
+
+test('ลบห้อง: เฉพาะผู้จัด ผู้เล่นถูกตัด และข้อมูลหายหมด', async (t) => {
+  const { code, hostKey } = (await api('/api/rooms', { method: 'POST', body: { title: 'ลบ' } })).data;
+  const room = `/api/rooms/${code}`;
+  const ticket = (await api(`${room}/join`, { method: 'POST', body: { name: 'a', deviceId: 'd' } })).data;
+  const phone = listen(code, { token: ticket.token });
+  t.after(() => phone.ws.close());
+  await phone.until((s) => s.me);
+  const closed = new Promise((resolve) => phone.ws.addEventListener('close', (e) => resolve(e.code)));
+
+  assert.equal((await api(room, { method: 'DELETE' })).status, 401);
+  assert.equal((await api(room, { method: 'DELETE', key: 'x' })).status, 401);
+  assert.equal((await api(room, { method: 'DELETE', key: hostKey })).status, 200);
+
+  assert.equal(await closed, 4004);
+  assert.equal((await api(room)).status, 404);
+  assert.equal((await api(room, { method: 'DELETE', key: hostKey })).status, 404);
+});
