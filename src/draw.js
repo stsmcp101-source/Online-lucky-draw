@@ -269,7 +269,7 @@ export function newRound(room) {
   room.revealAt = null;
 }
 
-export function view(room, now, { hostKey, token } = {}) {
+export function view(room, now, { hostKey, token, deviceId } = {}) {
   const current = phase(room, now);
   const show = current === 'revealed';
   const publicPlayer = (p) => ({
@@ -297,6 +297,8 @@ export function view(room, now, { hostKey, token } = {}) {
       players: room.players.map(publicPlayer),
     };
   }
-  const me = token ? room.players.find((p) => p.token === token) : null;
+  // รหัสเครื่องช่วยให้คนที่สแกน QR ใหม่ (หลังเปลี่ยนรหัสห้อง) เห็นตั๋วเดิมได้เลย
+  const me = (token && room.players.find((p) => p.token === token))
+    || (deviceId && room.players.find((p) => p.deviceId === deviceId));
   return { ...base, role: 'player', me: me ? publicPlayer(me) : null };
 }

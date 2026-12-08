@@ -1,14 +1,16 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  DrawError, createRoom, join, updateConfig, removePlayer, startReveal, newRound, view, sameSecret,
+  DrawError, createRoom, join, updateConfig, removePlayer, startReveal, newRound, view, sameSecret, phase,
 } from './draw.js';
 import { readImage, MAX_IMAGES } from './image.js';
+import { newCode } from './code.js';
 
 /** หนึ่ง Durable Object ต่อหนึ่งห้อง */
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.room = null;
+    this.moving = false;
     ctx.blockConcurrencyWhile(async () => {
       this.room = (await ctx.storage.get('room')) ?? null;
     });
@@ -42,6 +44,9 @@ export class Room extends DurableObject {
     }
 
     if (!this.room) throw new DrawError(404, 'ไม่พบห้องนี้ อาจหมดอายุแล้ว');
+
+    // ระหว่างย้ายห้อง ห้ามมีอะไรเปลี่ยน ไม่อย่างนั้นข้อมูลจะตกหล่น
+    if (this.moving && method !== 'GET') throw new DrawError(409, 'กำลังเปลี่ยนรหัสห้อง ลองอีกครั้ง');
 
     if (pathname === '/' && method === 'GET') return Response.json(view(this.room, now));
 
@@ -82,6 +87,11 @@ export class Room extends DurableObject {
       return Response.json({ ok: true });
     }
 
+    if (pathname === '/rekey' && method === 'POST') {
+      if (phase(this.room, now) === 'countdown') throw new DrawError(409, 'กำลังเปิดผล รอสักครู่');
+      return Response.json({ code: await this.rekey() });
+    }
+
     if (pathname === '/images' && method === 'PUT') {
       if ((this.room.images?.length ?? 0) >= MAX_IMAGES) throw new DrawError(409, 'รูปเต็มแล้ว กดบันทึกเพื่อล้างรูปที่ไม่ได้ใช้');
       const image = await readImage(request);
@@ -117,6 +127,56 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) ws.close(4004, 'closed');
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
+  }
+
+  /** ย้ายทั้งห้องไปรหัสใหม่ รหัสและ QR เดิมใช้ไม่ได้ทันที */
+  async rekey() {
+    this.moving = true;
+    try {
+      let code;
+      let target;
+      for (let attempt = 0; attempt < 5 && !target; attempt++) {
+        code = newCode();
+        const candidate = this.env.ROOMS.getByName(code);
+        if (await candidate.adopt({ ...this.room, code })) target = candidate;
+      }
+      if (!target) throw new DrawError(503, 'เปลี่ยนรหัสไม่สำเร็จ ลองอีกครั้ง');
+
+      try {
+        for (const id of this.room.images ?? []) {
+          const image = await this.ctx.storage.get(`img:${id}`);
+          if (image) await target.putImage(id, image);
+        }
+      } catch (err) {
+        await target.destroy(); // ห้องเดิมยังอยู่ครบ ทิ้งห้องที่ย้ายไม่เสร็จ
+        throw err;
+      }
+
+      // บอกรหัสใหม่เฉพาะผู้จัดและคนที่มีตั๋วแล้ว คนอื่นที่ถือ QR เก่าจะถูกตัด
+      for (const ws of this.ctx.getWebSockets()) {
+        const auth = ws.deserializeAttachment();
+        if (!auth) continue;
+        const seen = view(this.room, Date.now(), auth);
+        if (seen.role === 'host' || seen.me) ws.send(JSON.stringify({ type: 'moved', code }));
+      }
+      await this.destroy();
+      return code;
+    } finally {
+      this.moving = false;
+    }
+  }
+
+  // สองคำสั่งนี้เรียกได้จากห้องอื่นภายในระบบเท่านั้น (ไม่มีเส้นทาง HTTP)
+  async adopt(room) {
+    if (this.room) return false;
+    this.room = room;
+    await this.ctx.storage.put('room', room);
+    await this.ctx.storage.setAlarm(room.expiresAt);
+    return true;
+  }
+
+  async putImage(id, image) {
+    await this.ctx.storage.put(`img:${id}`, image);
   }
 
   async dropUnusedImages() {
@@ -158,6 +218,7 @@ export class Room extends DurableObject {
     ws.serializeAttachment({
       hostKey: typeof data.hostKey === 'string' ? data.hostKey.slice(0, 64) : null,
       token: typeof data.token === 'string' ? data.token.slice(0, 64) : null,
+      deviceId: typeof data.deviceId === 'string' ? data.deviceId.slice(0, 80) : null,
     });
     this.send(ws);
   }

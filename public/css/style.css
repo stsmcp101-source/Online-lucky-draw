@@ -267,6 +267,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: .75rem; margin-top:
   color: var(--red);
   line-height: 1.2;
 }
+.rekey { margin-top: .75rem; }
 .join-url { font-size: .85rem; overflow-wrap: anywhere; color: var(--ink-soft); }
 
 .scoreboard {

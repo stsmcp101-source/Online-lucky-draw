@@ -127,3 +127,46 @@ test('ลบห้อง: เฉพาะผู้จัด ผู้เล่�
   assert.equal((await api(room)).status, 404);
   assert.equal((await api(room, { method: 'DELETE', key: hostKey })).status, 404);
 });
+
+test('เปลี่ยนรหัสห้อง: ของเดิมครบ รหัสเก่าใช้ไม่ได้ คนมีตั๋วย้ายตาม', async (t) => {
+  const { code, hostKey } = (await api('/api/rooms', { method: 'POST', body: { title: 'ย้าย' } })).data;
+  const room = `/api/rooms/${code}`;
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7, 6]);
+  const { id } = await (await fetch(`${BASE}${room}/images`, {
+    method: 'PUT', headers: { Authorization: `Bearer ${hostKey}` }, body: jpeg,
+  })).json();
+  await api(`${room}/config`, { method: 'PUT', body: { prizes: [{ name: 'หม้อ', qty: 1, image: id }] }, key: hostKey });
+  const ticket = (await api(`${room}/join`, { method: 'POST', body: { name: 'a', deviceId: 'dev-a' } })).data;
+
+  const phone = listen(code, { token: ticket.token });
+  const stranger = listen(code, {});
+  t.after(() => { phone.ws.close(); stranger.ws.close(); });
+  await phone.until((s) => s.me);
+  await stranger.until((s) => s.count === 1);
+
+  assert.equal((await api(`${room}/rekey`, { method: 'POST' })).status, 401);
+  const moved = await api(`${room}/rekey`, { method: 'POST', key: hostKey });
+  assert.equal(moved.status, 200);
+  const next = moved.data.code;
+  assert.match(next, /^[A-Z2-9]{6}$/);
+  assert.notEqual(next, code);
+
+  assert.equal((await phone.until((s) => s.type === 'moved')).code, next);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(!stranger.seen.some((s) => s.type === 'moved'));
+
+  assert.equal((await api(room)).status, 404);
+  assert.equal((await api(`/api/rooms/${next}`)).data.title, 'ย้าย');
+  const same = await api(`/api/rooms/${next}/join`, { method: 'POST', body: { name: 'x', deviceId: 'dev-a' } });
+  assert.deepEqual(same.data, ticket);
+  const image = await fetch(`${BASE}/api/rooms/${next}/images/${id}`);
+  assert.deepEqual(new Uint8Array(await image.arrayBuffer()), jpeg);
+
+  const host = listen(next, { hostKey });
+  const rescanned = listen(next, { deviceId: 'dev-a' });
+  t.after(() => { host.ws.close(); rescanned.ws.close(); });
+  const state = await host.until((s) => s.players);
+  assert.equal(state.players.length, 1);
+  assert.equal(state.prizes[0].image, id);
+  assert.equal((await rescanned.until((s) => s.type === 'state')).me.number, ticket.number);
+});

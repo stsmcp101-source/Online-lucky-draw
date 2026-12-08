@@ -226,3 +226,11 @@ test('รหัสรูปที่ผิดรูปแบบถูกปฏ�
   updateConfig(room, { prizes: [{ name: 'x', qty: 1, image: '' }] }, NOW);
   assert.equal(room.prizes[0].image, undefined);
 });
+
+test('เครื่องเดิมเห็นตั๋วตัวเองได้จากรหัสเครื่อง แม้ไม่มีโทเคน', () => {
+  const room = make();
+  add(room, 'เอก', 'dev-ek');
+  assert.equal(view(room, NOW, { deviceId: 'dev-ek' }).me.name, 'เอก');
+  assert.equal(view(room, NOW, { deviceId: 'อื่น' }).me, null);
+  assert.equal(view(room, NOW, {}).me, null);
+});

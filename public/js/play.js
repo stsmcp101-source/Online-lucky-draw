@@ -117,9 +117,14 @@ async function start() {
   }
   $('#name').value = store.get('ld.name') ?? '';
   live = liveRoom(code, {
-    auth: () => ({ token: store.get(tokenKey) }),
+    auth: () => ({ token: store.get(tokenKey), deviceId: deviceId() }),
     onState: render,
     onGone: gone,
+    onMoved: (next) => {
+      const token = store.get(tokenKey);
+      if (token) store.set(`ld.player.${next}`, token);
+      location.replace(`/play?r=${next}`);
+    },
   });
 }
 

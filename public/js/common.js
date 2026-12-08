@@ -100,7 +100,7 @@ export function toast(message) {
 }
 
 /** ช่องทางรับสถานะสด ต่อใหม่เองเมื่อหลุดหรือมือถือตื่นจากพักหน้าจอ */
-export function liveRoom(code, { auth, onState, onGone }) {
+export function liveRoom(code, { auth, onState, onGone, onMoved }) {
   let ws;
   let retry = 0;
   let timer;
@@ -130,6 +130,11 @@ export function liveRoom(code, { auth, onState, onGone }) {
       if (event.data === 'pong') return;
       const state = JSON.parse(event.data);
       if (state.type === 'state') onState(state);
+      if (state.type === 'moved') {
+        stopped = true;
+        banner.hidden = true;
+        onMoved(state.code);
+      }
     };
     ws.onclose = (event) => {
       if (stopped) return;

@@ -1,5 +1,5 @@
 import {
-  $, el, store, api, toast, pad, roomCode, liveRoom, countdown, confetti, sound, imageUrl, rememberRoom, ask,
+  $, el, store, api, toast, pad, roomCode, liveRoom, countdown, confetti, sound, imageUrl, rememberRoom, ask, forgetRoom,
 } from './common.js';
 import { shrink } from './picture.js';
 
@@ -289,6 +289,37 @@ $('#btn-reveal').addEventListener('click', async () => {
   if (ok) await command('/reveal');
 });
 
+/** ห้องย้ายไปรหัสใหม่: พารหัสผู้จัดตามไปด้วย */
+function follow(next) {
+  store.set(`ld.host.${next}`, hostKey);
+  rememberRoom(next, state.title);
+  forgetRoom(code);
+  location.replace(`/host?r=${next}`);
+}
+
+$('#btn-rekey').addEventListener('click', async () => {
+  if (dirty) {
+    showTab('settings');
+    toast('มีการแก้ไขที่ยังไม่บันทึก');
+    return;
+  }
+  const ok = await ask(
+    'เปลี่ยนรหัสห้องและ QR?',
+    'ของเดิมจะใช้ไม่ได้ทันที รายชื่อ รางวัล และรูปยังอยู่ คนที่รับตั๋วแล้วจะย้ายตามไปเอง (ถ้ามีคนแปลกหน้า ให้นำออกก่อน) ลิงก์ผู้จัดที่คัดลอกไว้ต้องคัดลอกใหม่',
+    'เปลี่ยนเลย',
+  );
+  if (!ok) return;
+  $('#btn-rekey').disabled = true;
+  try {
+    const { code: next } = await api(`/api/rooms/${code}/rekey`, { method: 'POST', key: hostKey });
+    follow(next);
+  } catch (err) {
+    // ถ้าข้อความแจ้งย้ายมาถึงก่อน หน้ากำลังเปลี่ยนไปรหัสใหม่อยู่แล้ว
+    $('#btn-rekey').disabled = false;
+    toast(err.message);
+  }
+});
+
 $('#btn-new').addEventListener('click', async () => {
   const ok = await ask('เริ่มรอบใหม่?', 'รายชื่อและผลรอบนี้จะถูกลบ ให้ทุกคนกดรับตั๋วใหม่ รายการรางวัลยังอยู่ และคนเดิมจะไม่ได้ของเดิม', 'เริ่มรอบใหม่');
   if (ok) await command('/new-round');
@@ -353,7 +384,7 @@ async function start() {
   qr.make();
   $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 
-  live = liveRoom(code, { auth: () => ({ hostKey }), onState: render, onGone: gone });
+  live = liveRoom(code, { auth: () => ({ hostKey }), onState: render, onGone: gone, onMoved: follow });
 }
 
 start();
