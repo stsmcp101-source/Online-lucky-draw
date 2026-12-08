@@ -2,6 +2,23 @@
 
 export const COUNTDOWN_MS = 4000;
 export const ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// ชื่อ, จำนวนชิ้น, เป็นรางวัลใหญ่หรือไม่ (รวม 49 ชิ้น)
+const DEFAULT_PRIZES = [
+  ['ที่ชงกาแฟ Simplus', 1, true],
+  ['หม้อไฟฟ้า Otto', 1, true],
+  ['หม้อไฟฟ้า Simplus', 1, true],
+  ['Power bank', 2],
+  ['หัวชาร์จ baseus 45W', 5],
+  ['กระเป๋าสะพายไหล่', 5],
+  ['ผ้าเช็ดตัว ขุนแสน Soft Touch', 5],
+  ['ถุงเท้าข้อสั้น', 5],
+  ['สายชาร์จ', 5],
+  ['หมวก camping', 8],
+  ['ชุดกรรไกรตัดเล็บ', 5],
+  ['เข็มขัด', 6],
+];
+const DEFAULT_CAPACITY = 49;
+const HISTORY_DEPTH = 20;
 
 export class DrawError extends Error {
   constructor(status, message) {
@@ -59,12 +76,8 @@ export function createRoom({ code, hostKey, title, now }) {
     code,
     hostKey,
     title: clean(title) ? text(title, 60, 'ชื่องาน') : 'จับฉลากของขวัญ',
-    capacity: 50,
-    prizes: [
-      { name: 'รางวัลที่ 1', qty: 1, grand: true },
-      { name: 'รางวัลที่ 2', qty: 1, grand: true },
-      { name: 'รางวัลที่ 3', qty: 1, grand: true },
-    ],
+    capacity: DEFAULT_CAPACITY,
+    prizes: DEFAULT_PRIZES.map(([name, qty, grand = false]) => ({ name, qty, grand })),
     consolation: 'รางวัลปลอบใจ',
     players: [],
     revealAt: null,
@@ -142,16 +155,105 @@ export function removePlayer(room, id, now) {
   room.players.splice(index, 1);
 }
 
+// ประวัติว่าใครเคยได้อะไร จำทั้งจากเครื่องและจากชื่อ (เก็บชื่อรางวัลเป็นเลขลำดับให้ข้อมูลเล็ก)
+const historyKeys = (player) => [`d:${player.deviceId}`, `n:${player.name.toLowerCase()}`];
+
+function alreadyHad(room, player, depth) {
+  const { names = [], seen = {} } = room.history ?? {};
+  return new Set(historyKeys(player).flatMap((key) => (seen[key] ?? []).slice(-depth)).map((i) => names[i]));
+}
+
+function remember(room) {
+  room.history ??= { names: [], seen: {} };
+  const { names, seen } = room.history;
+  for (const player of room.players) {
+    let index = names.indexOf(player.prize.name);
+    if (index < 0) index = names.push(player.prize.name) - 1;
+    for (const key of historyKeys(player)) seen[key] = [...(seen[key] ?? []), index].slice(-HISTORY_DEPTH);
+  }
+}
+
+/** รางวัลที่จะออกในรอบนี้ ชิ้นต่อคน: รางวัลใหญ่มาก่อน ที่เหลือสุ่มจากรางวัลเล็ก */
+function drawPool(room, size) {
+  const expand = (grand) => shuffle(room.prizes
+    .filter((p) => p.grand === grand)
+    .flatMap((p) => Array.from({ length: p.qty }, () => ({ name: p.name, grand }))));
+  const pool = [...expand(true), ...expand(false)].slice(0, size);
+  while (pool.length < size) pool.push({ name: room.consolation, grand: false });
+  return shuffle(pool);
+}
+
+/** จับคู่ให้คนได้ของซ้ำน้อยที่สุด ใช้เมื่อสุ่มตรงๆ แล้วยังเลี่ยงไม่ได้ */
+function bestMatch(banned, pool) {
+  const stock = new Map();
+  for (const prize of pool) stock.set(prize.name, [...(stock.get(prize.name) ?? []), prize]);
+  const holders = new Map([...stock.keys()].map((name) => [name, []]));
+
+  const place = (person, visited) => {
+    for (const name of shuffle([...stock.keys()])) {
+      if (visited.has(name) || banned[person].has(name)) continue;
+      visited.add(name);
+      const held = holders.get(name);
+      if (held.length < stock.get(name).length) {
+        held.push(person);
+        return true;
+      }
+      // ของหมด: ลองย้ายคนที่ถืออยู่ไปรับอย่างอื่น
+      for (let i = 0; i < held.length; i++) {
+        if (place(held[i], visited)) {
+          held[i] = person;
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  shuffle(banned.map((_, i) => i)).forEach((person) => place(person, new Set()));
+
+  const result = new Array(banned.length).fill(null);
+  const left = [];
+  for (const [name, prizes] of stock) {
+    holders.get(name).forEach((person, i) => { result[person] = prizes[i]; });
+    left.push(...prizes.slice(holders.get(name).length));
+  }
+  shuffle(left);
+  let repeats = 0;
+  for (let i = 0; i < result.length; i++) {
+    if (!result[i]) {
+      result[i] = left.pop();
+      repeats++;
+    }
+  }
+  return { result, repeats };
+}
+
+function assignPrizes(room) {
+  const size = room.players.length;
+  let fallback;
+  // พยายามไม่ให้ซ้ำกับทุกรอบก่อนหน้า ถ้าเป็นไปไม่ได้ อย่างน้อยต้องไม่ซ้ำกับรอบล่าสุด
+  for (const depth of [HISTORY_DEPTH, 1]) {
+    const banned = room.players.map((player) => alreadyHad(room, player, depth));
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const pool = drawPool(room, size);
+      if (pool.every((prize, i) => !banned[i].has(prize.name))) return pool;
+    }
+    fallback = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const match = bestMatch(banned, drawPool(room, size));
+      if (match.repeats === 0) return match.result;
+      if (!fallback || match.repeats < fallback.repeats) fallback = match;
+    }
+  }
+  return fallback.result;
+}
+
 export function startReveal(room, now) {
   requireOpen(room, now);
   if (!room.players.length) fail(409, 'ยังไม่มีคนรับตั๋ว');
 
-  // รางวัลใหญ่อยู่หัวแถว จึงออกครบก่อนเสมอ แล้วสุ่มว่าใครได้
-  const ordered = [...room.prizes.filter((p) => p.grand), ...room.prizes.filter((p) => !p.grand)];
-  const pool = ordered.flatMap((p) => Array.from({ length: p.qty }, () => ({ name: p.name, grand: p.grand })));
-  shuffle(room.players).forEach((player, i) => {
-    player.prize = pool[i] ?? { name: room.consolation, grand: false };
-  });
+  const prizes = assignPrizes(room);
+  room.players.forEach((player, i) => { player.prize = prizes[i]; });
+  remember(room);
   room.revealAt = now + COUNTDOWN_MS;
 }
 

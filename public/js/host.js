@@ -234,7 +234,7 @@ $('#btn-reveal').addEventListener('click', async () => {
 });
 
 $('#btn-new').addEventListener('click', async () => {
-  const ok = await ask('เริ่มรอบใหม่?', 'รายชื่อและผลรอบนี้จะถูกลบ รายการรางวัลยังอยู่', 'เริ่มรอบใหม่');
+  const ok = await ask('เริ่มรอบใหม่?', 'รายชื่อและผลรอบนี้จะถูกลบ ให้ทุกคนกดรับตั๋วใหม่ รายการรางวัลยังอยู่ และคนเดิมจะไม่ได้ของเดิม', 'เริ่มรอบใหม่');
   if (ok) await command('/new-round');
 });
 
